@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from collections.abc import Mapping
 
-import httpx
+import niquests
 
 from astropy.io import fits
 
@@ -71,19 +71,20 @@ class ESOQueryBase:
         self.url = url
         self.params = params
 
-    def _send_request(self) -> httpx.Response:
+    def _send_request(self) -> niquests.Response:
         try:
-            with httpx.Client(base_url=self.BASE_URL,
-                              timeout=self.REQUEST_TIMEOUT) as client:
-                response = client.post(self.url, json=self.params)
+            with niquests.Session(base_url=self.BASE_URL,
+                                  timeout=self.REQUEST_TIMEOUT) as session:
+                response = session.post(self.url, json=self.params)
             response.raise_for_status()
-        except httpx.RequestError as err:
-            logger.exception("An error occurred while requesting %s.",
-                             err.request.url)
-            raise err
-        except httpx.HTTPStatusError as err:
+        except niquests.HTTPError as err:
+            # Must come before RequestException, which is its base class.
             logger.error("Error response %s while requesting %s.",
                          err.response.status_code, err.request.url)
+            raise err
+        except niquests.RequestException as err:
+            logger.exception("An error occurred while requesting %s.",
+                             err.request.url if err.request else self.url)
             raise err
         return response
 
@@ -455,15 +456,15 @@ class SkyModel(ESOQueryBase):
 
     def _delete_server_tmpdir(self, tmpdir):
         try:
-            with httpx.Client(base_url=self.BASE_URL,
-                              timeout=self.REQUEST_TIMEOUT) as client:
-                response = client.get(self.deleter_script_url,
-                                      params={"d": tmpdir})
-            deleter_response = response.text.strip().lower()
+            with niquests.Session(base_url=self.BASE_URL,
+                                  timeout=self.REQUEST_TIMEOUT) as session:
+                response = session.get(self.deleter_script_url,
+                                       params={"d": tmpdir})
+            deleter_response = (response.text or "").strip().lower()
             if deleter_response != "ok":
                 logger.error("Could not delete server tmpdir %s: %s",
                              tmpdir, deleter_response)
-        except httpx.HTTPError:
+        except niquests.RequestException:
             logger.exception("Exception raised trying to delete tmp dir %s",
                              tmpdir)
 
@@ -507,7 +508,7 @@ class SkyModel(ESOQueryBase):
                 # retrive and save FITS data (in memory)
                 self._retrieve_data(
                     self.BASE_URL + self.data_url + tmpdir + "/skytable.fits")
-            except httpx.HTTPError as err:
+            except niquests.RequestException as err:
                 logger.exception("Could not retrieve FITS data from server.")
                 raise err
 
