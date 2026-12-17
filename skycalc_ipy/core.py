@@ -66,6 +66,7 @@ class ESOQueryBase:
     """Base class for queries to ESO skycalc server."""
 
     REQUEST_TIMEOUT = 2  # Time limit (in seconds) for server response
+    REQUEST_RETRIES = 3  # Maximum number of retries per request
     BASE_URL = "https://etimecalret-002.eso.org/observing/etc"
 
     def __init__(self, url, params):
@@ -74,8 +75,20 @@ class ESOQueryBase:
 
     def _new_session(self) -> niquests.Session:
         """Create a session for requests to the ESO server."""
+        # Failed connections are retried for every request. Read errors and
+        # 5xx gateway responses are only retried for idempotent methods (GET
+        # here), so the POST query is never sent twice. With
+        # raise_on_status=False, the last response is returned once the
+        # retries are used up, and raise_for_status() reports it as usual.
+        retries = niquests.RetryConfiguration(
+            total=self.REQUEST_RETRIES,
+            backoff_factor=0.5,
+            status_forcelist=(502, 503, 504),
+            raise_on_status=False,
+        )
         return niquests.Session(base_url=self.BASE_URL,
-                                timeout=self.REQUEST_TIMEOUT)
+                                timeout=self.REQUEST_TIMEOUT,
+                                retries=retries)
 
     def _send_request(
         self,
