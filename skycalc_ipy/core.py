@@ -9,6 +9,7 @@ Credit for ``skycalc_cli`` goes to ESO
 import warnings
 
 import hashlib
+import io
 import json
 from os import environ
 from datetime import datetime
@@ -71,10 +72,20 @@ class ESOQueryBase:
         self.url = url
         self.params = params
 
-    def _send_request(self) -> niquests.Response:
+    def _new_session(self) -> niquests.Session:
+        """Create a session for requests to the ESO server."""
+        return niquests.Session(base_url=self.BASE_URL,
+                                timeout=self.REQUEST_TIMEOUT)
+
+    def _send_request(
+        self,
+        session: niquests.Session | None = None,
+    ) -> niquests.Response:
         try:
-            with niquests.Session(base_url=self.BASE_URL,
-                                  timeout=self.REQUEST_TIMEOUT) as session:
+            if session is None:
+                with self._new_session() as session:
+                    response = session.post(self.url, json=self.params)
+            else:
                 response = session.post(self.url, json=self.params)
             response.raise_for_status()
         except niquests.HTTPError as err:
@@ -424,9 +435,14 @@ class SkyModel(ESOQueryBase):
         if key == "observatory":
             self.fix_observatory()
 
-    def _retrieve_data(self, url):
+    def _retrieve_data(self, session: niquests.Session, url: str) -> None:
         try:
-            self.data = fits.open(url)
+            response = session.get(url)
+            response.raise_for_status()
+            # Download via niquests rather than letting astropy fetch the URL,
+            # so the session's timeout and error handling apply and astropy
+            # doesn't keep its own (never reused) copy in its download cache.
+            self.data = fits.open(io.BytesIO(response.content))
             # Use a fixed date so the stored files are always identical for
             # identical requests.
             self.data[0].header["DATE"] = "2017-01-07T00:00:00"
@@ -454,12 +470,11 @@ class SkyModel(ESOQueryBase):
                       "instead.", FutureWarning, stacklevel=2)
         return self.data
 
-    def _delete_server_tmpdir(self, tmpdir):
+    def _delete_server_tmpdir(self, session: niquests.Session,
+                              tmpdir: str) -> None:
         try:
-            with niquests.Session(base_url=self.BASE_URL,
-                                  timeout=self.REQUEST_TIMEOUT) as session:
-                response = session.get(self.deleter_script_url,
-                                       params={"d": tmpdir})
+            response = session.get(self.deleter_script_url,
+                                   params={"d": tmpdir})
             deleter_response = (response.text or "").strip().lower()
             if deleter_response != "ok":
                 logger.error("Could not delete server tmpdir %s: %s",
@@ -490,27 +505,29 @@ class SkyModel(ESOQueryBase):
         except FileNotFoundError:
             cache_path = get_cache_dir() / cache_name
 
-        response = self._send_request()
+        # One session for the whole exchange (request, download, cleanup), so
+        # the connection to the server is reused.
+        with self._new_session() as session:
+            response = self._send_request(session)
 
-        try:
-            res = response.json()
-            status = res["status"]
-            tmpdir = res["tmpdir"]
-        except (KeyError, ValueError) as err:
-            logger.exception(
-                "Exception raised trying to decode server response.")
-            raise err
-
-        self._last_status = status
-
-        if status == "success":
             try:
-                # retrive and save FITS data (in memory)
-                self._retrieve_data(
-                    self.BASE_URL + self.data_url + tmpdir + "/skytable.fits")
-            except niquests.RequestException as err:
-                logger.exception("Could not retrieve FITS data from server.")
+                res = response.json()
+                status = res["status"]
+                tmpdir = res["tmpdir"]
+            except (KeyError, ValueError) as err:
+                logger.exception(
+                    "Exception raised trying to decode server response.")
                 raise err
+
+            self._last_status = status
+
+            if status != "success":  # print why validation failed
+                logger.error("Parameter validation error: %s", res["error"])
+                return
+
+            # retrieve FITS data (in memory); logs and re-raises on failure
+            self._retrieve_data(
+                session, self.data_url + tmpdir + "/skytable.fits")
 
             try:
                 self.data.writeto(cache_path)
@@ -520,10 +537,7 @@ class SkyModel(ESOQueryBase):
                 # Apparently it is not possible to save here.
                 pass
 
-            self._delete_server_tmpdir(tmpdir)
-
-        else:  # print why validation failed
-            logger.error("Parameter validation error: %s", res["error"])
+            self._delete_server_tmpdir(session, tmpdir)
 
     def call(self):
         """Deprecated feature.
