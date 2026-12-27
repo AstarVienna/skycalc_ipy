@@ -12,8 +12,8 @@ __pycache__/
 *.egg
 
 # Sphinx documentation
-docs/build/
-docs/source/reference
+docs/_build/
+docs/_autosummary/
 
 # IPython Notebook
 .ipynb_checkpoints
