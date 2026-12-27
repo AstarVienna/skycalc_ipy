@@ -81,10 +81,13 @@ def fake_eso(monkeypatch, tmp_path):
 
         def _respond(self):
             status, body = state.handle(self)
-            self.send_response(status)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except ConnectionError:
+                pass  # Client gave up waiting, see TestTimeout
 
         do_GET = do_POST = _respond
 
