@@ -65,7 +65,10 @@ def find_cache_file(filename: str) -> Path:
 class ESOQueryBase:
     """Base class for queries to ESO skycalc server."""
 
-    REQUEST_TIMEOUT = 2  # Time limit (in seconds) for server response
+    # Time limits (in seconds) to connect and to wait for a response. Spectra are
+    # calculated before the server responds, which takes longer for more data
+    # points. A server that is down is still noticed quickly.
+    REQUEST_TIMEOUT = (5, 60)
     REQUEST_RETRIES = 3  # Maximum number of retries per request
     BASE_URL = "https://etimecalret-002.eso.org/observing/etc"
 
@@ -486,8 +489,9 @@ class SkyModel(ESOQueryBase):
     def _delete_server_tmpdir(self, session: niquests.Session,
                               tmpdir: str) -> None:
         try:
+            # The data is already here, so don't wait long for the cleanup.
             response = session.get(self.deleter_script_url,
-                                   params={"d": tmpdir})
+                                   params={"d": tmpdir}, timeout=5)
             deleter_response = (response.text or "").strip().lower()
             if deleter_response != "ok":
                 logger.error("Could not delete server tmpdir %s: %s",
