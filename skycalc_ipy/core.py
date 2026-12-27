@@ -228,7 +228,8 @@ class AlmanacQuery(ESOQueryBase):
     def _get_jsondata(self, cache_name: str):
         try:
             file_path = find_cache_file(cache_name)
-            return json.load(file_path.open(encoding="utf-8"))
+            with file_path.open(encoding="utf-8") as file:
+                return json.load(file)
         except FileNotFoundError:
             file_path = get_cache_dir() / cache_name
 
@@ -241,12 +242,8 @@ class AlmanacQuery(ESOQueryBase):
         # identical requests.
         jsondata["execution_datetime"] = "2017-01-07T00:00:00 UTC"
 
-        try:
-            json.dump(jsondata, file_path.open("w", encoding="utf-8"))
-            # json.dump(self.params, open(fn_params, 'w'))
-        except (PermissionError, FileNotFoundError) as err:
-            # Apparently it is not possible to save here.
-            raise err
+        with file_path.open("w", encoding="utf-8") as file:
+            json.dump(jsondata, file)
 
         return jsondata
 
@@ -513,7 +510,10 @@ class SkyModel(ESOQueryBase):
         cache_name = self.get_cache_filenames("skymodel", "fits")
 
         try:
-            self.data = fits.open(find_cache_file(cache_name))
+            # As for downloads, keep lazy HDUs readable without holding
+            # the cache file open for the lifetime of self.data.
+            contents = find_cache_file(cache_name).read_bytes()
+            self.data = fits.open(io.BytesIO(contents))
             return
         except FileNotFoundError:
             cache_path = get_cache_dir() / cache_name

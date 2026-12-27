@@ -126,7 +126,7 @@ class TestSkyModelCall:
         ]
         assert len(list(tmp_path.glob("skymodel_*.fits"))) == 1
 
-    def test_second_call_is_served_from_cache(self, fake_eso):
+    def test_second_call_is_served_from_cache(self, fake_eso, tmp_path):
         core.SkyModel()(airmass=1.5)
         n_requests = len(fake_eso.requests)
 
@@ -134,6 +134,10 @@ class TestSkyModelCall:
         skymodel(airmass=1.5)
         assert len(fake_eso.requests) == n_requests
         assert skymodel.data[0].header["DATE"] == "2017-01-07T00:00:00"
+
+        # A cache hit must release the file even if the table is read later.
+        next(tmp_path.glob("skymodel_*.fits")).unlink()
+        assert list(skymodel.data[1].data["lam"]) == [0., 1., 2., 3., 4.]
 
     def test_retries_fits_download(self, fake_eso):
         fake_eso.fits_failures = 2
@@ -210,6 +214,7 @@ class TestAlmanacQueryCall:
         data = core.AlmanacQuery(params)()
 
         assert data["airmass"] == 1.25
+        assert core.AlmanacQuery(params)() == data
         assert fake_eso.requests == [("POST", "/api//skycalc_almanac")]
 
 

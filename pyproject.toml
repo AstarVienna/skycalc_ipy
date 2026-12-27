@@ -72,8 +72,6 @@ markers = [
 ]
 filterwarnings = [
     "error",
-    # Should fix at some point, see #106
-    "ignore::ResourceWarning",
 ]
 
 [tool.coverage.report]
