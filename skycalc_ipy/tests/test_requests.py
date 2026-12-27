@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -38,6 +39,7 @@ class FakeESO:
     """Configurable behaviour and request log of the fake server."""
 
     def __init__(self):
+        self.post_delay = 0  # Seconds before responding to a POST
         self.post_status = 200
         self.post_body = json.dumps({"status": "success", "tmpdir": TMPDIR})
         self.fits_failures = 0  # Number of 503s before serving the FITS file
@@ -52,6 +54,7 @@ class FakeESO:
         if handler.command == "POST":
             length = int(handler.headers.get("Content-Length", 0))
             handler.rfile.read(length)
+            time.sleep(self.post_delay)
             return self.post_status, self.post_body.encode()
 
         if url.path == f"/tmp/{TMPDIR}/skytable.fits":
@@ -199,6 +202,22 @@ class TestSendRequest:
         with pytest.raises(niquests.ConnectionError):
             core.SkyModel()._send_request()
         assert "An error occurred while requesting" in caplog.text
+
+
+class TestTimeout:
+    def test_slow_response_is_not_limited_by_connect_timeout(
+            self, fake_eso, monkeypatch):
+        monkeypatch.setattr(core.ESOQueryBase, "REQUEST_TIMEOUT", (0.2, 10))
+        fake_eso.post_delay = 0.5
+        skymodel = core.SkyModel()
+        skymodel()
+        assert skymodel.data is not None
+
+    def test_raises_if_response_takes_too_long(self, fake_eso, monkeypatch):
+        monkeypatch.setattr(core.ESOQueryBase, "REQUEST_TIMEOUT", (10, 0.2))
+        fake_eso.post_delay = 0.5
+        with pytest.raises(niquests.ReadTimeout):
+            core.SkyModel()()
 
 
 class TestAlmanacQueryCall:
