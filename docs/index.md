@@ -89,7 +89,6 @@ usage.md
 parameters.md
 almanac.md
 troubleshooting.md
-changelog.md
 ```
 
 ## Citation
