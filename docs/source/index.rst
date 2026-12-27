@@ -53,7 +53,7 @@ Dependencies
 
 The following packages are required for normal operation:
 
-* :mod:`httpx`
+* :mod:`niquests`
 * :mod:`pyyaml`
 * :mod:`numpy`
 * :mod:`astropy`
