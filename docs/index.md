@@ -15,14 +15,6 @@ SkyCalc-iPy ("SkyCalc for interactive Python") gets model spectra of the night s
 For given observing conditions, it returns the **transmission** of the atmosphere and the **emission** of the sky between 0.3 µm and 30 µm:
 
 ```{code-cell} ipython3
-:tags: [remove-cell]
-
-# Avoid failed docs builds if the server is slow
-from skycalc_ipy.core import ESOQueryBase
-ESOQueryBase.REQUEST_TIMEOUT = 60
-```
-
-```{code-cell} ipython3
 :tags: [remove-input]
 
 import matplotlib.pyplot as plt

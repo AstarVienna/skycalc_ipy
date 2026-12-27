@@ -6,14 +6,6 @@ kernelspec:
 
 # Using SkyCalc-iPy
 
-```{code-cell} ipython3
-:tags: [remove-cell]
-
-# Avoid failed docs builds if the server is slow
-from skycalc_ipy.core import ESOQueryBase
-ESOQueryBase.REQUEST_TIMEOUT = 60
-```
-
 ## Getting a spectrum
 A {class}`~skycalc_ipy.ui.SkyCalc` object contains all parameters of the model, initially with their default values.
 The spectrum for these parameters is returned by {meth}`~skycalc_ipy.ui.SkyCalc.get_sky_spectrum`:
@@ -84,7 +76,7 @@ To go back to the default values, create a new {class}`~skycalc_ipy.ui.SkyCalc` 
 
 ## Wavelength range and sampling
 By default, the spectrum covers the full range from 300 nm to 30 µm with a sampling of λ/Δλ = 1000.
-For a higher sampling, limit the wavelength range, otherwise the request may take too long (see [](troubleshooting.md#request-timed-out)):
+For a higher sampling, limit the wavelength range to what you need, otherwise the request takes longer and the returned data can be very large:
 
 ```{code-cell} ipython3
 skycalc = SkyCalc()

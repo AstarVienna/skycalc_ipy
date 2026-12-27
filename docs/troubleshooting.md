@@ -40,14 +40,14 @@ Common reasons are:
 * `observatory` is `"5000m"`, which is no longer supported.
 
 ## Request timed out
-The server must respond within 2 seconds.
-This may not be enough if you request many data points, i.e. a large wavelength range with a high sampling.
-Either reduce these, or increase the limit before the query:
+The server must respond within 60 seconds, which is normally enough even for large spectra.
+If it takes longer, the server may be overloaded, so try again later.
+You can also request fewer data points, i.e. a smaller wavelength range or a lower sampling, or increase the limit before the query:
 
 ```python
 from skycalc_ipy.core import ESOQueryBase
 
-ESOQueryBase.REQUEST_TIMEOUT = 60  # seconds
+ESOQueryBase.REQUEST_TIMEOUT = (5, 300)  # seconds to connect, and to wait for a response
 ```
 
 ## Server not available

@@ -8,14 +8,6 @@ kernelspec:
 Many {doc}`parameters <parameters>` depend on when and where you observe, for example the airmass and the position of the Moon.
 ESO's SkyCalc Almanac calculates them for a given target and time.
 
-```{code-cell} ipython3
-:tags: [remove-cell]
-
-# Avoid failed docs builds if the server is slow
-from skycalc_ipy.core import ESOQueryBase
-ESOQueryBase.REQUEST_TIMEOUT = 60
-```
-
 ## Getting the conditions
 Use {meth}`~skycalc_ipy.ui.SkyCalc.get_almanac_data` with the coordinates in degrees, and the date and time in UT:
 
