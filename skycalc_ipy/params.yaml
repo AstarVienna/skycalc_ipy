@@ -240,8 +240,8 @@ observatory :
   - paranal
   - str
   - choice
-  - ['lasilla','paranal','armazones', '3060m', '5000m']
-  - "Observatory name ['lasilla','paranal','armazones', '3060m', '5000m']"
+  - ['lasilla','paranal','armazones', '3060m']
+  - "Observatory name ['lasilla','paranal','armazones', '3060m']"
 
 
 ### Almanac Parameters
