@@ -17,10 +17,6 @@ Some default values are different from those of ESO's `skycalc_cli`, which cover
 The model was developed for Paranal.
 For the other sites, only the altitude is different.
 
-:::{warning}
-`"5000m"` is listed in `allowed`, but no longer supported by the ESO server.
-:::
-
 ## Atmosphere
 
 | Name | Default | Allowed values | Description |

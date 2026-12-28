@@ -37,7 +37,6 @@ Common reasons are:
 * `pwv` is not one of the [possible values](parameters.md#atmosphere).
 * The position of the Moon does not match the airmass, see [](parameters.md#moon).
 * `wmin` is larger than `wmax`.
-* `observatory` is `"5000m"`, which is no longer supported.
 
 ## Request timed out
 The server must respond within 60 seconds, which is normally enough even for large spectra.
