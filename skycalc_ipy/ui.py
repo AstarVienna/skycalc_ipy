@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Skyclc IPY user interface."""
+"""SkyCalc-iPy user interface."""
 
 import warnings
 from pathlib import Path
@@ -26,10 +26,34 @@ logger = get_logger(__name__)
 class SkyCalc:
     """Main UI class.
 
-    .. versionadded:: 0.7.0
+    Contains all parameters of the ESO sky model. Single parameters can be
+    accessed and changed like the items of a dictionary, e.g.
+    ``skycalc["airmass"] = 1.2``.
 
-       Add `.table` attribute. Initially None, set in ``.get_sky_spectrum()``.
-       Subject to change in future versions.
+    Parameters
+    ----------
+    ipt_str : Path or str, optional
+        Path object of a YAML file, or YAML string, which defines the
+        parameters. By default, the file included in the package is used.
+
+    Attributes
+    ----------
+    values : dict
+        Current value of each parameter.
+    defaults : dict
+        Default value of each parameter.
+    allowed : dict
+        Allowed values of each parameter: choices, range or lower limit.
+    comments : dict
+        Short description of each parameter.
+    last_skycalc_response : astropy.io.fits.HDUList or None
+        Original FITS file from the last call of :meth:`get_sky_spectrum`.
+    table : astropy.table.Table or None
+        All columns from the last call of :meth:`get_sky_spectrum`.
+
+        .. versionadded:: 0.7.0
+
+           Subject to change in future versions.
 
     """
 
@@ -71,7 +95,16 @@ class SkyCalc:
             print(f"{pname:>{maxkeylen}} : {comment}")
 
     def validate_params(self):
-        """Check allowed range for parameters."""
+        """Check allowed range for parameters.
+
+        Invalid parameters are listed in a log message.
+
+        Returns
+        -------
+        bool
+            True if all parameters are valid.
+
+        """
         invalid_keys = []
         for key in self.values:
             if self.check_type[key] == "no_check" or self.defaults[key] is None:
@@ -116,7 +149,36 @@ class SkyCalc:
         update_values=False,
         return_full_dict=False,
     ):
-        """Query ESO Almanac with given parameters."""
+        """Query ESO Almanac with given parameters.
+
+        Either `date` or `mjd` is required. The input parameters are always
+        stored in :attr:`values`, regardless of `update_values`.
+
+        Parameters
+        ----------
+        ra, dec : float
+            Coordinates of the target in degrees.
+        date : str or datetime.datetime, optional
+            Date and time in UT. Strings must have the format
+            ``YYYY-MM-DDThh:mm:ss``.
+        mjd : float, optional
+            Modified Julian date. Ignored if `date` is given.
+        observatory : str, optional
+            Name of the observatory. By default, the current value is used.
+        update_values : bool, optional
+            If True, also store the result in :attr:`values`, to use it in
+            :meth:`get_sky_spectrum`. The default is False.
+        return_full_dict : bool, optional
+            If True, store the result in :attr:`values` and return all of
+            them. The default is False.
+
+        Returns
+        -------
+        dict
+            Parameters for the given target and time. Values that are not
+            available are -1.
+
+        """
         if date is None and mjd is None:
             raise ValueError("Either date or mjd must be set")
 
@@ -142,34 +204,46 @@ class SkyCalc:
 
     def get_sky_spectrum(
         self,
-        return_type: Literal["table", "array", "synphot", "fits"] = "table",
+        return_type: Literal[
+            "table", "table-extended", "array", "synphot", "fits"
+        ] = "table",
         filename: Path | str | None = None,
     ):
         """
-        Retrieve a fits.HDUList object from the SkyCalc server.
+        Get the spectrum for the current parameters from the SkyCalc server.
 
-        The HDUList can be returned in a variety of formats.
+        If the same parameters were used before, the stored response is used
+        instead of sending a new request.
 
         .. versionchanged:: 0.1.3
 
-           As of v0.1.3 the HDUList is no longer saved to disk.
-           Rather it is stored in the attribute <SkyCalc>.last_skycalc_response.
+           The HDUList is no longer saved to disk by default. Rather it is
+           stored in the attribute :attr:`last_skycalc_response`.
 
         Parameters
         ----------
         return_type : str
-            ["table", "array", "synphot", "fits"]
+            Format of the returned spectrum, see below. The default is "table".
         filename : Path, str, optional
-            Default None. If not None, the returned fits.HDUList object is
-            saved to disk under this path.
+            If given, the original FITS file is saved under this path. Existing
+            files are not overwritten.
 
         Returns
         -------
-        Based on the return type, the method returns either:
-        - "table": tbl_return (astropy.Table)
-        - "array": wave, trans, flux (3x np.ndarray)
-        - "synphot": trans, flux (SpectralElement, SourceSpectrum,)
-        - "fits": hdu (HDUList)
+        astropy.table.Table
+            For "table", with the columns ``lam``, ``trans`` and ``flux``.
+            For "table-extended", with all columns.
+        tuple
+            For "array", the wavelength, transmission and flux.
+            For "synphot", the transmission (``SpectralElement``) and flux
+            (``SourceSpectrum``) for an area of 1 arcsec2.
+        astropy.io.fits.HDUList
+            For "fits", with all columns in the first extension.
+
+        Raises
+        ------
+        ValueError
+            If any parameter or `return_type` is invalid.
 
         """
         if not self.validate_params():
@@ -286,6 +360,7 @@ class SkyCalc:
         return fits.HDUList([hdu0, hdu1])
 
     def update(self, kwargs):
+        """Set multiple parameters from a dictionary."""
         self.values.update(kwargs)
 
     def __setitem__(self, key, value):
@@ -299,6 +374,7 @@ class SkyCalc:
 
     @property
     def keys(self):
+        """List of all parameter names."""
         return list(self.defaults.keys())
 
 
@@ -310,6 +386,12 @@ def get_almanac_data(
     return_full_dict=False,
     observatory=None,
 ):
+    """Query ESO Almanac with given parameters.
+
+    .. deprecated:: v0.7.0
+
+    Use :meth:`SkyCalc.get_almanac_data` instead.
+    """
     warnings.warn(
         "'get_almanac_data()' is deprecated as a standalone function and will "
         "be removed in v0.8. Please use the (almost) identical method of the "

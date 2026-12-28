@@ -1,0 +1,9 @@
+# Replaces the default configuration of the shared markdown-link-check workflow
+dirs:
+  - ./
+ignorePatterns:
+  # From the default configuration
+  - pattern: '^https://www.gnu.org/licenses.*$'
+  - pattern: '^https://jwst-docs.stsci.edu/.*$'
+  # Astronomy & Astrophysics refuses automated requests
+  - pattern: '^https://doi.org/10.1051/.*$'

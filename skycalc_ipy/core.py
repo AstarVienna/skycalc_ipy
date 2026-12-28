@@ -124,7 +124,7 @@ class ESOQueryBase:
         return response
 
     def get_cache_filenames(self, prefix: str, suffix: str) -> str:
-        """Produce filename from hass of parameters.
+        """Produce filename from hash of parameters.
 
         Using three underscores between the key-value pairs and two underscores
         between the key and the value.
@@ -141,18 +141,18 @@ class AlmanacQuery(ESOQueryBase):
 
     Parameters
     ----------
-    indic : dict, SkyCalcParams
-        A dictionary / :class:``SkyCalcParams`` object containing the following
-        keywords: ``ra``, ``dec``, ``date`` or ``mjd``
+    indic : dict, SkyCalc
+        A dictionary or :class:`~skycalc_ipy.ui.SkyCalc` object containing the
+        following keywords: ``ra``, ``dec``, ``date`` or ``mjd``
 
         - ``ra`` : [deg] a float in the range [0, 360]
         - ``dec`` : [deg] a float in the range [-90, 90]
 
-        And either ``data`` or ``mjd``:
+        And either ``date`` or ``mjd``:
 
         - ``date`` : a datetime string in the format 'yyyy-mm-ddThh:mm:ss'
         - ``mjd`` : a float with the modified julian date. Note that ``mjd=0``
-            corresponds to the date "1858-11-17"
+          corresponds to the date "1858-11-17"
 
     """
 
