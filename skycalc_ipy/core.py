@@ -27,6 +27,14 @@ PACKAGE_NAME = "skycalc_ipy"
 CACHE_DIR_ENV = "SKYCALC_IPY_CACHE_DIR"
 logger = get_logger(__name__)
 
+# The sky model accepts names and IDs, but the almanac only accepts names.
+OBSERVATORY_IDS = {
+    "lasilla": "2400",
+    "paranal": "2640",
+    "armazones": "3060",
+    "3060m": "3060",
+}
+
 
 def get_cache_dir() -> Path:
     """Return the directory to write cached server responses into.
@@ -410,38 +418,11 @@ class SkyModel(ESOQueryBase):
         Convert the human readable observatory name into its ESO ID number.
 
         The following observatory names are accepted: ``lasilla``, ``paranal``,
-        ``armazones`` or ``3060m``, ``highanddry`` or ``5000m``
+        ``armazones`` or ``3060m``. Anything else is not changed.
 
         """
-        # FIXME: DO WE ALWAYS WANT TO RAISE WHEN IT'S NOT ONE OF THOSE???
-        if self.params["observatory"] not in {
-            "paranal",
-            "lasilla",
-            "armazones",
-            "3060m",
-            "5000m",
-        }:
-            return  # nothing to do
-
-        if self.params["observatory"] == "lasilla":
-            self.params["observatory"] = "2400"
-        elif self.params["observatory"] == "paranal":
-            self.params["observatory"] = "2640"
-        elif (
-            self.params["observatory"] == "3060m"
-            or self.params["observatory"] == "armazones"
-        ):
-            self.params["observatory"] = "3060"
-        elif (
-            self.params["observatory"] == "5000m"
-            or self.params["observatory"] == "highanddry"
-        ):
-            self.params["observatory"] = "5000"
-        else:
-            raise ValueError(
-                "Wrong Observatory name, please refer to the documentation."
-            )
-        return  # for consistency
+        name = self.params["observatory"]
+        self.params["observatory"] = OBSERVATORY_IDS.get(name, name)
 
     def __getitem__(self, item):
         return self.params[item]

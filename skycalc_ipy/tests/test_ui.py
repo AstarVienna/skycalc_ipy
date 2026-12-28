@@ -116,6 +116,11 @@ class TestSkyCalcParamsGetSkySpectrum:
         with pytest.raises(ValueError):
             skp.get_sky_spectrum()
 
+    def test_throws_exception_for_unsupported_observatory(self, skp):
+        skp["observatory"] = "5000m"  # Disabled by ESO, see #154
+        with pytest.raises(ValueError):
+            skp.get_sky_spectrum()
+
     @pytest.mark.webtest
     def test_returns_table_for_return_type_table(self, skp_small):
         tbl = skp_small.get_sky_spectrum(return_type="table")

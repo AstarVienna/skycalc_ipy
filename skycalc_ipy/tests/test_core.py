@@ -73,3 +73,19 @@ class TestLoadDataFromCache:
 
         alm = core.AlmanacQuery(params)
         _ = alm()
+
+
+class TestFixObservatory:
+    @pytest.mark.parametrize("name, eso_id", [
+        ("lasilla", "2400"),
+        ("paranal", "2640"),
+        ("armazones", "3060"),
+        ("3060m", "3060"),
+    ])
+    def test_converts_name_to_id(self, name, eso_id):
+        skymodel = core.SkyModel()
+        skymodel["observatory"] = name
+        assert skymodel["observatory"] == eso_id
+
+    def test_all_allowed_names_have_an_id(self, skp):
+        assert set(skp.allowed["observatory"]) == set(core.OBSERVATORY_IDS)

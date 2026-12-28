@@ -19,16 +19,6 @@ from .core import AlmanacQuery, SkyModel
 
 __all__ = ["SkyCalc"]
 
-# TODO: this isn't used, but something VERY similar is done in core......
-observatory_dict = {
-    "lasilla": "2400",
-    "paranal": "2640",
-    "3060m": "3060",
-    "armazones": "3060",
-    "5000m": "5000",
-    "highanddry": "5000",
-}
-
 PATH_HERE = Path(__file__).parent
 logger = get_logger(__name__)
 
